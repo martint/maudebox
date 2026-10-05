@@ -1,5 +1,6 @@
 use crate::paths::{expand_container_tilde, expand_host_tilde};
-use anyhow::{anyhow, bail, Result};
+use anyhow::{anyhow, bail, Context, Result};
+use std::fs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -106,6 +107,19 @@ pub fn build_mount_plan(specs: &[String]) -> Result<MountPlan> {
                 });
             }
             Mode::Ro | Mode::Rw => {
+                // Docker's -v silently creates an absent host source as a
+                // directory. That can turn an intended file mount into a
+                // directory at a config path inside the container.
+                let source = fs::metadata(&src).with_context(|| {
+                    format!(
+                        "Mount source '{src}' for '{dst}' is unavailable; create it or remove the mount"
+                    )
+                })?;
+                if dst == "/etc/claude-code/managed-settings.json" && !source.is_file() {
+                    bail!(
+                        "Claude managed settings mount source '{src}' must be a file; remove the mount if no managed policy is needed"
+                    );
+                }
                 plan.mount_args.push("-v".into());
                 plan.mount_args
                     .push(format!("{src}:{dst}:{}", m.mode.as_str()));
@@ -148,5 +162,41 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("Duplicate"));
+    }
+
+    #[test]
+    fn missing_bind_source_is_rejected_without_creating_it() {
+        let src = std::env::temp_dir().join(format!(
+            "maudebox-missing-mount-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        assert!(!src.exists());
+        let err =
+            build_mount_plan(&[format!("{}:/etc/example.json:ro", src.display())]).unwrap_err();
+        assert!(err.to_string().contains("create it or remove the mount"));
+        assert!(!src.exists());
+    }
+
+    #[test]
+    fn claude_managed_settings_requires_a_file() {
+        let src = std::env::temp_dir();
+        let err = build_mount_plan(&[format!(
+            "{}:/etc/claude-code/managed-settings.json:ro",
+            src.display()
+        )])
+        .unwrap_err();
+        assert!(err.to_string().contains("must be a file"));
+
+        let file = std::env::current_exe().unwrap();
+        let plan = build_mount_plan(&[format!(
+            "{}:/etc/claude-code/managed-settings.json:ro",
+            file.display()
+        )])
+        .unwrap();
+        assert_eq!(plan.mount_args.len(), 2);
     }
 }

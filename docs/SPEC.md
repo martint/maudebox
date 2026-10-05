@@ -193,6 +193,11 @@ expanded independently for the host and container. The default mode is `rw`.
 Mounts can also be listed in the user configuration; command-line mounts are
 added to configured mounts.
 
+Read-only and read-write bind sources must already exist. A missing source
+stops the launch before Docker can create a directory in its place. A source
+mounted at Claude's managed settings path must be a file. An absent managed
+settings file needs no mount entry.
+
 Maudebox rejects mount plans whose destinations conflict with built-in mounts
 or with each other.
 

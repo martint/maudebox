@@ -148,6 +148,8 @@ Two equivalent ways:
 
 In both cases the spec syntax is `HOST:CONTAINER[:ro|rw|overlay]`. A leading `~` on the host side expands to `$HOME` (your host home); on the container side it expands to `/root` (the container's home, fixed by the entrypoint). Mode defaults to `rw`. CLI mounts are forwarded to the inner instance when used with `maudebox new`.
 
+For `ro` and `rw`, the host source must exist before launch. If you mount a Claude managed policy at `/etc/claude-code/managed-settings.json`, its source must be a file; remove that mount when you have no policy file. Maudebox reports an invalid source before Docker can turn a missing file into a directory.
+
 Configuration is type-checked when it is read. Keys such as `mounts`, `project-roots`, and `default-command` must be arrays of strings; `network` must be a string or an array of strings; `state` must be a string; `fuse` must be a boolean; alias values must be strings. Invalid values stop the launch with the key and array index instead of being silently ignored.
 
 **Overlay mode** layers a per-worktree writable Docker volume over the read-only host source, giving each worktree isolated writes while sharing the host content as warm starting state — handy for caches such as `~/.cargo`, `~/.gradle`, and `~/.npm`. Maven no longer needs an overlay: its split repository is built in. An existing `~/.m2:~/.m2:overlay` configuration conflicts with the built-in mounts and must be removed.
