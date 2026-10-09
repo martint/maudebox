@@ -544,6 +544,10 @@ The container's tty is the terminal you launched from, so the wrapper forwards e
 
 Two related things a container can't do for itself: setting the tmux window name (the wrapper does it host-side, see [Spawning a new workspace or worktree](#spawning-a-new-workspace-or-worktree)) and writing the system clipboard. The latter has no path out of the container except OSC 52, which needs `set -g set-clipboard on` and `set -g allow-passthrough on` in tmux, plus your terminal's permission to let applications set the clipboard.
 
+### Timezone
+
+Containers run in the host's timezone, so `date`, logs, and commit timestamps match the host clock. The wrapper forwards the zone as `TZ`, taking the name from the host's own `TZ` (a zone name, or a path such as `:/etc/localtime`) or else from the `/etc/localtime` symlink or `/etc/timezone`; the entrypoint also points the container's `/etc/localtime` at it. A host zone with no IANA name (a POSIX rule string, or a copied `/etc/localtime` with no `/etc/timezone`) or one the image's `tzdata` doesn't know leaves the container on UTC.
+
 ### Container user
 
 The container runs as **root** (UID 0) on macOS. This is intentional: OrbStack and similar virtiofs setups root-squash the host bind-mounts, so files in the lower layer of an overlay mount appear as `uid=0` inside the container. Overlayfs preserves that UID on copy-up, which means a non-root container user couldn't write to anything pre-existing in the host source. Running as root sidesteps the whole class of "permission denied on file inherited from the host" failures (mvnd registry, Aether lock files, install-plugin tmp files, etc.). On Linux the entrypoint drops privileges to the host UID after the privileged setup steps are done.

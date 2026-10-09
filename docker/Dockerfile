@@ -146,6 +146,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ripgrep \
         rsync \
         sudo \
+        tzdata \
         unzip \
         util-linux \
         vim \

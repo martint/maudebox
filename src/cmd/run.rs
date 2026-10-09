@@ -436,7 +436,7 @@ pub fn run(opts: RunOptions) -> Result<i32> {
         }
     }
 
-    // ── env: UID/GID on Linux, terminal forwarding ─────────────────────────
+    // ── env: UID/GID on Linux, terminal and timezone forwarding ────────────
     let mut user_env: Vec<String> = Vec::new();
     if cfg!(target_os = "linux") {
         user_env.push("-e".into());
@@ -481,6 +481,16 @@ pub fn run(opts: RunOptions) -> Result<i32> {
                 term_env.push(format!("{v}={val}"));
             }
         }
+    }
+
+    // Timezone. A container otherwise reports UTC, so timestamps from `date`,
+    // logs and commits disagree with the host clock everyone reads. Forward the
+    // host's zone as an IANA name rather than bind-mounting /etc/localtime: on
+    // macOS that file is a symlink into /var/db, and a bare zone file gives Java
+    // no name to report. The entrypoint drops a name the image lacks.
+    if let Some(zone) = host_timezone() {
+        term_env.push("-e".into());
+        term_env.push(format!("TZ={zone}"));
     }
 
     // ── FUSE ───────────────────────────────────────────────────────────────
@@ -1037,6 +1047,49 @@ fn translate_mcp_for_opencode(name: &str, val: &toml::Value) -> toml::Value {
 // '.' with '-'. Inside the container the project is bind-mounted at its
 // host path, so cwd canonicalizes the same on both sides — host and
 // container agree on the key.
+/// The host's timezone as an IANA name (`America/Los_Angeles`), if it has one.
+///
+/// Resolved the way host programs resolve it: `$TZ` first, as a zone name or as
+/// a path to a zone file (systemd's `:/etc/localtime` is common), then the
+/// system zone. A zone file's name is read off its symlink, which both Linux
+/// and macOS point into a `zoneinfo/` tree; Debian-family hosts whose
+/// `/etc/localtime` is a plain copy still name the zone in `/etc/timezone`. A
+/// POSIX rule string in `$TZ` yields nothing, leaving the container on UTC.
+fn host_timezone() -> Option<String> {
+    let tz = std::env::var("TZ").unwrap_or_default();
+    let tz = tz.strip_prefix(':').unwrap_or(&tz);
+    if !tz.is_empty() && !tz.starts_with('/') {
+        return is_zone_name(tz).then(|| tz.to_string());
+    }
+    let file = Path::new(if tz.is_empty() { "/etc/localtime" } else { tz });
+    zone_from_zoneinfo_path(file)
+        .or_else(|| zone_from_zoneinfo_path(&fs::read_link(file).ok()?))
+        .or_else(|| {
+            let name = fs::read_to_string("/etc/timezone").ok()?;
+            let name = name.trim();
+            is_zone_name(name).then(|| name.to_string())
+        })
+}
+
+/// Extracts the zone name following the last `zoneinfo` component of `path`.
+fn zone_from_zoneinfo_path(path: &Path) -> Option<String> {
+    let s = path.to_str()?;
+    let (_, zone) = s.rsplit_once("/zoneinfo/")?;
+    let zone = zone.strip_prefix("posix/").unwrap_or(zone);
+    is_zone_name(zone).then(|| zone.to_string())
+}
+
+/// Whether `s` looks like an IANA zone name rather than a POSIX rule string
+/// such as `EST5EDT,M3.2.0,M11.1.0`.
+fn is_zone_name(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('/')
+        && s.split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "/_+-".contains(c))
+}
+
 fn encode_project_key(p: &str) -> String {
     p.replace(['/', '.'], "-")
 }
@@ -1180,6 +1233,50 @@ mod tests {
             .as_table()
             .unwrap()
             .contains_key("startup_timeout_sec"));
+    }
+
+    #[test]
+    fn timezone_comes_from_a_zoneinfo_symlink_target() {
+        let zone = |p: &str| zone_from_zoneinfo_path(Path::new(p));
+        assert_eq!(
+            zone("/usr/share/zoneinfo/America/Los_Angeles").as_deref(),
+            Some("America/Los_Angeles")
+        );
+        assert_eq!(
+            zone("../usr/share/zoneinfo/Etc/UTC").as_deref(),
+            Some("Etc/UTC")
+        );
+        assert_eq!(
+            zone("/var/db/timezone/zoneinfo/America/Argentina/Buenos_Aires").as_deref(),
+            Some("America/Argentina/Buenos_Aires")
+        );
+        assert_eq!(
+            zone("/usr/share/zoneinfo/posix/Europe/Berlin").as_deref(),
+            Some("Europe/Berlin")
+        );
+        assert_eq!(zone("/etc/localtime"), None);
+        assert_eq!(zone("/usr/share/zoneinfo/"), None);
+    }
+
+    #[test]
+    fn timezone_accepts_zone_names_but_not_posix_rules() {
+        for name in [
+            "Europe/Berlin",
+            "UTC",
+            "Etc/GMT+3",
+            "America/Argentina/Buenos_Aires",
+        ] {
+            assert!(is_zone_name(name), "{name}");
+        }
+        for rule in [
+            "EST5EDT,M3.2.0,M11.1.0",
+            "<-03>3",
+            "../../etc/passwd",
+            "/etc/localtime",
+            "",
+        ] {
+            assert!(!is_zone_name(rule), "{rule}");
+        }
     }
 
     #[test]

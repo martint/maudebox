@@ -441,6 +441,11 @@ only when the image can obtain or build it for both supported architectures.
 Terminal capability and identity variables are forwarded. The terminal or tmux
 window is named after the instance for the duration of the launch.
 
+The container runs in the host's timezone. The wrapper takes the zone name from
+the host's `TZ` (a zone name or a path to a zone file), or else from the
+`/etc/localtime` symlink or `/etc/timezone`, and passes it as `TZ`. A host zone that has no IANA name, or one the image does not know, leaves
+the container on UTC.
+
 ## 13. Deliberate limits
 
 Maudebox currently does not:

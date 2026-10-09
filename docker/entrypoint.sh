@@ -94,6 +94,21 @@ if [ -n "${TERM:-}" ] && command -v infocmp >/dev/null 2>&1 \
     export TERM=xterm-256color
 fi
 
+# ── timezone ──────────────────────────────────────────────────────────────────
+# The wrapper forwards the host's zone as $TZ. Point /etc/localtime and
+# /etc/timezone at it too, for anything that reads the system zone rather than
+# the environment. A name tzdata doesn't know would silently read as UTC under
+# a misleading label, so drop it instead.
+if [ -n "${TZ:-}" ]; then
+    if [ -f "/usr/share/zoneinfo/$TZ" ]; then
+        ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime
+        echo "$TZ" > /etc/timezone
+    else
+        echo "[entrypoint] unknown timezone TZ=$TZ; using UTC"
+        unset TZ
+    fi
+fi
+
 # ── opencode permission posture ───────────────────────────────────────────────
 # The container already *is* the sandbox, so opencode shouldn't layer approval
 # prompts on top — the same reasoning as IS_SANDBOX=1 for Claude and
