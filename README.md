@@ -4,7 +4,7 @@ A Docker image for working on Maven projects (and adjacent polyglot bits) with [
 
 - Eclipse Temurin JDK 26
 - [`mvnd`](https://github.com/apache/maven-mvnd) (Maven Daemon) — symlinked as both `mvnd` and `mvn`
-- A Rust toolchain (rustup-managed, default 1.99.0) plus `build-essential` for crates with native dependencies
+- A Rust toolchain (rustup-managed, default 1.100.0) plus `build-essential` for crates with native dependencies
 - Python 3 with `pip`, `venv`, and development headers (`python` is symlinked to `python3`)
 - [`bun`](https://bun.sh) and [`pnpm`](https://pnpm.io) for JavaScript/TypeScript work (pnpm bundles its own Node.js; bun is its own runtime)
 - [Playwright](https://playwright.dev) — the `playwright` CLI and [`@playwright/mcp`](https://github.com/microsoft/playwright-mcp) server (`playwright-mcp`), with the Chromium revisions each requires and their OS dependencies preinstalled. Both run under `bun` (no Node.js needed); browsers live in a shared system path, so add an `[mcp.playwright]` table pointing at `playwright-mcp` to wire it into Claude Code
@@ -58,7 +58,7 @@ The repo is a Cargo workspace. One tool builds both the host-side wrapper and th
 
 ```sh
 cargo build --release        # wrapper binary at target/release/maudebox
-cargo xtask image            # docker image (defaults: mvnd 1.0.6, jj 0.45.1, git 2.56.1, tag maudebox)
+cargo xtask image            # docker image (defaults: mvnd 1.0.6, jj 0.47.1, git 2.56.1, tag maudebox)
 cargo xtask all              # both, in one go
 ```
 
@@ -67,7 +67,7 @@ Downloaded mvnd, jj, rustup, bun, pnpm, and opencode artifacts are checked again
 Version pins and tag can be overridden:
 
 ```sh
-cargo xtask image --mvnd-version 1.0.6 --jj-version 0.45.1 --git-version 2.56.1 --rust-version 1.99.0 --bun-version 1.4.2 --pnpm-version 12.8.1 --claude-version 2.1.332 --codex-version 0.160.0 --opencode-version 1.18.34 --playwright-version 1.63.0 --playwright-mcp-version 0.0.83 --tag maudebox
+cargo xtask image --mvnd-version 1.0.6 --jj-version 0.47.1 --git-version 2.56.1 --rust-version 1.100.0 --bun-version 1.4.4 --pnpm-version 12.18.0 --claude-version 2.1.332 --codex-version 0.167.2 --opencode-version 1.19.5 --playwright-version 1.65.0 --playwright-mcp-version 0.0.85 --tag maudebox
 ```
 
 ## Run

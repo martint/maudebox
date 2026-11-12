@@ -2,16 +2,16 @@
 FROM eclipse-temurin:26-jdk-noble
 
 ARG MVND_VERSION=1.0.6
-ARG JJ_VERSION=0.45.1
+ARG JJ_VERSION=0.47.1
 ARG GIT_VERSION=2.56.1
-ARG RUST_VERSION=1.99.0
-ARG BUN_VERSION=1.4.2
-ARG PNPM_VERSION=12.8.1
+ARG RUST_VERSION=1.100.0
+ARG BUN_VERSION=1.4.4
+ARG PNPM_VERSION=12.18.0
 ARG CLAUDE_VERSION=2.1.332
-ARG CODEX_VERSION=0.160.0
-ARG OPENCODE_VERSION=1.18.34
-ARG PLAYWRIGHT_VERSION=1.63.0
-ARG PLAYWRIGHT_MCP_VERSION=0.0.83
+ARG CODEX_VERSION=0.167.2
+ARG OPENCODE_VERSION=1.19.5
+ARG PLAYWRIGHT_VERSION=1.65.0
+ARG PLAYWRIGHT_MCP_VERSION=0.0.85
 
 # The container starts as root for the privileged setup (overlay mount, volume
 # chowns) and on Linux drops to the host UID before exec'ing the user command —
@@ -344,7 +344,7 @@ RUN set -eux; \
         aarch64) RUST_ARCH="aarch64-unknown-linux-gnu" ;; \
         *)       echo "Unsupported arch: $ARCH" && exit 1 ;; \
     esac; \
-    RUSTUP_VERSION="1.29.1"; \
+    RUSTUP_VERSION="1.29.3"; \
     curl --proto '=https' --tlsv1.2 -fsSL \
         "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${RUST_ARCH}/rustup-init" \
         -o /tmp/rustup-init \
@@ -384,7 +384,7 @@ RUN set -eux; \
     && rm /tmp/bun.zip /tmp/bun-shasums.txt
 
 # ── pnpm ─────────────────────────────────────────────────────────────────────
-# pnpm 11 ships a small native launcher plus a `dist/` tree of JS the launcher
+# pnpm ships a small native launcher plus a `dist/` tree of JS the launcher
 # exec's into — they must stay co-located, so we extract the whole tarball to
 # /opt/pnpm and symlink the launcher onto PATH (same shape as mvnd).
 RUN set -eux; \
