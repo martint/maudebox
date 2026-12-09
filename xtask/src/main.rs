@@ -12,7 +12,7 @@ use std::process::{Command, ExitCode};
 
 const DEFAULT_MVND_VERSION: &str = "1.0.6";
 const DEFAULT_JJ_VERSION: &str = "0.44.0";
-const DEFAULT_GIT_VERSION: &str = "2.55.0";
+const DEFAULT_GIT_VERSION: &str = "2.56.1";
 const DEFAULT_RUST_VERSION: &str = "1.98.0";
 const DEFAULT_BUN_VERSION: &str = "1.4.0";
 const DEFAULT_PNPM_VERSION: &str = "11.22.0";
@@ -34,7 +34,7 @@ Subcommands:
 Options for `image` and `all`:
   --mvnd-version VERSION    default: 1.0.6
   --jj-version VERSION      default: 0.44.0
-  --git-version VERSION     default: 2.55.0
+  --git-version VERSION     default: 2.56.1
   --rust-version VERSION    default: 1.98.0
   --bun-version VERSION     default: 1.4.0
   --pnpm-version VERSION    default: 11.22.0
